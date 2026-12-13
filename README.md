@@ -134,15 +134,55 @@ Activity-Level-DeepFake-Forgery-Localization/
 
 ---
 
-## 6. How to Reproduce
+## 6. Setup & Reproduction Instructions
 
-1. **Core `B→A` & Masked GRL (Google Colab T4 / Kaggle GPU):**
-   - Run `notebooks/00_colab.ipynb` through `04_m5_source_split.ipynb` to download `feat.zip` (1.93 GB) and build leak-free `m5-btoa-v1` splits.
-   - Run `notebooks/11_m8_core_btoa_train.ipynb` and `12_m8_eval_probe_tsne.ipynb` to reproduce the 2×2 matrix, `α_max` sweep, probes, and t-SNE plots.
-2. **Intra-Domain, Open-World `Vidu`, `LOGO`, and Multi-Expert (Kaggle GPU):**
-   - Upload `notebooks/14_kaggle_m11_intra_openworld_logo.ipynb` to Kaggle with **GPU** and **Internet** enabled, and execute Cells 1–4.
-3. **M9/M10 Raw-Video Probe & Qualitative Demo:**
-   - Run `notebooks/15_m9_m10_dinov3_raft_and_demo.ipynb` (or the Kaggle demo/subset probe blocks documented in `GI_Forensics_Final_Report_Reference.pdf`).
+### 6.1 Prerequisites
+- **Hardware:** Single CUDA GPU with ≥12 GB VRAM (tested on Google Colab **T4 15 GB** and Kaggle **P100 / T4**; peak training VRAM at `batch_size=32` is `1.24 GB`).
+- **Storage:** ~3 GB free space for pre-extracted CLIP features (`feat.zip` = `1.93 GB`) and checkpoints (`~124 MB` each).
+- **Important OS Note:** Upstream `ActivityForensics` builds a Linux C++/CUDA NMS extension (`libs/utils/setup.py`). Run all training/evaluation on **Google Colab** or **Kaggle** (Linux + CUDA) rather than building CUDA extensions locally on Windows.
+
+---
+
+### 6.2 Option A — Fast Setup on Kaggle (Recommended, No Google Drive Needed)
+1. Create a new Kaggle Notebook and enable **Accelerator → GPU (T4 or P100)** and **Internet → On** in the right-hand Settings panel.
+2. Upload or import [`notebooks/14_kaggle_m11_intra_openworld_logo.ipynb`](notebooks/14_kaggle_m11_intra_openworld_logo.ipynb).
+3. Run **Cell 1 (Setup)**:
+   - Clones `ActivityForensics/activityforensics` at pinned commit `8717fdbe20ef973c9ef079542a027cf15ef9773a`.
+   - Downloads `feat.zip` (`1.93 GB`) and `annot.zip` (`144 KB`) directly from Hugging Face into `/kaggle/working/GI-Forensics/`.
+   - Applies all Masked GRL, `MultiExpertGRLHead`, DANN annealing, and source-only checkpoint patches cleanly in a git worktree (`activityforensics-m11`).
+   - Compiles the C++ NMS extension (`python setup.py build_ext --inplace` inside `libs/utils`) and installs `terminaltables`.
+4. Run **Cells 2–4** (`Intra + Open-World Vidu`, `LOGO SciFi`, and `Multi-Expert GRL Ablation`).
+5. Download your generated `.json` / `.png` / `.pt` files from `/kaggle/working/GI-Forensics/` before closing the session.
+
+---
+
+### 6.3 Option B — Google Colab + Google Drive Setup (via Browser or VS Code)
+1. **Clone this repository locally** (if editing or running from VS Code):
+   ```bash
+   git clone https://github.com/AbdulHadi17/Activity-Level-DeepFake-Forgery-Localization.git
+   cd Activity-Level-DeepFake-Forgery-Localization
+   ```
+   *(Optional VS Code remote execution: install the official **Google Colab** VS Code extension, open any notebook in `notebooks/`, click **Select Kernel → Colab → GPU T4**).*
+2. **Initialize Drive & Environment (`notebooks/00_colab.ipynb` – `02_tadiff_smoke.ipynb`):**
+   - Select a **GPU (T4)** runtime, mount Google Drive (`/content/drive/MyDrive/GI-Forensics`), and stage `feat.zip` (`1.93 GB`) + `annot.zip` from Hugging Face.
+   - Verify CUDA + compiled NMS extension (`libs/utils/setup.py build_ext --inplace`).
+3. **Run Milestones in Order:**
+   - **Baselines (`M5`):** Run `notebooks/04_m5_source_split.ipynb` (creates leak-free SHA-256 `m5-btoa-v1` splits), then `06_m5_tadiff_btoa.ipynb`, `07_m5_actionformer_btoa.ipynb`, and `08_m5_eval_btoa.ipynb`.
+   - **Probes & GRL Verification (`M6`–`M7`):** Run `notebooks/09_m6_grl_and_probe.ipynb` and `10_m7_grl_smoke.ipynb`.
+   - **Core `B→A` Matrix & `α` Sweep (`M8`):** Run `notebooks/11_m8_core_btoa_train.ipynb` followed by `12_m8_eval_probe_tsne.ipynb`.
+   - **Reverse `A→B` (`M8`):** Run `notebooks/13_m8_atob_and_raw_check.ipynb`.
+   - **DINOv2 + RAFT Probe & Qualitative Demo (`M9`–`M11`):** Run `notebooks/15_m9_m10_dinov3_raft_and_demo.ipynb` (installs `timm` and downloads 40 small `<15 MB` raw `.mp4` clips from Hugging Face `video/03_fcvg` and `video/05_ltx`).
+
+---
+
+### 6.4 Manual CLI Training Command (Inside Patched Worktree)
+Once the patched worktree (`activityforensics-m7` or `activityforensics-m11`) and compiled `libs/utils` are ready:
+```bash
+PYTHONPATH=libs/utils python train.py \
+  --config configs/m7_btoa_tadiff_grl.yaml \
+  --output /path/to/checkpoints/tadiff_grl_a0.5
+```
+To resume from an interrupted run, append `--resume /path/to/checkpoints/tadiff_grl_a0.5/last.pt`.
 
 ---
 
