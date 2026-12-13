@@ -1,0 +1,23 @@
+{
+  "n_videos": 40,
+  "dino_ms_per_video": 8375.1,
+  "raft_ms_per_video": 2099.6,
+  "probes": {
+    "CLIP_ViT_L14 (768d)": {
+      "linear_bal_acc": 99.89,
+      "mlp_bal_acc": 99.78
+    },
+    "DINOv2_ViT_S14 (384d)": {
+      "linear_bal_acc": 79.21,
+      "mlp_bal_acc": 83.17
+    },
+    "RAFT_Small_Flow (8d)": {
+      "linear_bal_acc": 62.79,
+      "mlp_bal_acc": 60.53
+    },
+    "CLIP+RAFT (776d)": {
+      "linear_bal_acc": 99.89,
+      "mlp_bal_acc": 99.66
+    }
+  }
+}
